@@ -12,6 +12,7 @@
     "@codemirror/lang-css": "^6.2.1",
     "@codemirror/lang-html": "^6.4.9",
     "@codemirror/lang-javascript": "^6.2.2",
+    "@supabase/supabase-js": "^2.121.0",
     "@uiw/react-codemirror": "^4.23.6",
     "dexie": "^4.0.10",
     "dexie-react-hooks": "^1.1.7",
