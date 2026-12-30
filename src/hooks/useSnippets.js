@@ -37,7 +37,7 @@ function useSupabaseTable(table, mapRow) {
 
     // Lắng nghe thay đổi realtime (thêm / sửa / xóa) từ mọi thiết bị
     const channel = supabase
-      .channel(`realtime-${table}`)
+      .channel(`realtime-${table}-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table },
@@ -62,9 +62,7 @@ export function useAllSnippets() {
   return useSupabaseTable('snippets', mapSnippetFromDb);
 }
 
-export function useCategoryCounts() {
-  const snippets = useAllSnippets();
-  const categories = useCategories();
+export function getCategoryCounts(snippets, categories) {
   const activeSnippets = snippets.filter((s) => s.status !== 'trashed');
 
   const counts = {};
@@ -76,8 +74,7 @@ export function useCategoryCounts() {
   return { counts, categories };
 }
 
-export function useAllTags() {
-  const snippets = useAllSnippets();
+export function getAllTags(snippets) {
   const activeSnippets = snippets.filter((s) => s.status !== 'trashed');
 
   const tagSet = new Set();

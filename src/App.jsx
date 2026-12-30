@@ -14,8 +14,9 @@ import {
 import { UNCATEGORIZED_ID } from './db/seedData';
 import {
   useAllSnippets,
-  useAllTags,
-  useCategoryCounts,
+  useCategories,
+  getAllTags,
+  getCategoryCounts,
 } from './hooks/useSnippets';
 import { useToast } from './hooks/useToast';
 import { buildCombinedHtml, detectSnippetType } from './utils/preview';
@@ -111,8 +112,9 @@ export default function App() {
   };
 
   const snippets = useAllSnippets();
-  const { counts: categoryCounts, categories } = useCategoryCounts();
-  const allTags = useAllTags();
+  const categories = useCategories();
+  const { counts: categoryCounts } = getCategoryCounts(snippets, categories);
+  const allTags = getAllTags(snippets);
 
   const sectionCounts = useMemo(
     () => ({
