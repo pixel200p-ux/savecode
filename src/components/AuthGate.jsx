@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import PinCodeInput from './PinCodeInput';
 
 const SAVED_EMAIL_KEY = 'savecode_saved_email';
 
@@ -9,12 +10,13 @@ export default function AuthGate({ children }) {
   const [allowed, setAllowed] = useState(null);
   const [authError, setAuthError] = useState(false);
   const [accessError, setAccessError] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
 
   const [savedEmail, setSavedEmail] = useState(
     () => localStorage.getItem(SAVED_EMAIL_KEY) || ''
   );
   const [email, setEmail] = useState(savedEmail);
-  const [pin, setPin] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -27,11 +29,12 @@ export default function AuthGate({ children }) {
 
     let active = true;
     let authEventReceived = false;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       authEventReceived = true;
       setSession(session);
       setAllowed(null);
       setAccessError(false);
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setUnlocked(false);
       setAuthReady(true);
       setAuthError(false);
     });
@@ -106,8 +109,8 @@ export default function AuthGate({ children }) {
       setError('Vui lòng nhập email.');
       return;
     }
-    if (pin.length !== 6) {
-      setError('Mã PIN phải đủ 6 số.');
+    if (!password) {
+      setError('Vui lòng nhập mật khẩu đăng nhập.');
       return;
     }
 
@@ -116,34 +119,61 @@ export default function AuthGate({ children }) {
     try {
       ({ error: signInError } = await supabase.auth.signInWithPassword({
         email: targetEmail,
-        password: pin,
+        password,
       }));
     } catch {
       setError('Không thể kết nối. Vui lòng kiểm tra mạng và thử lại.');
-      setPin('');
+      setPassword('');
       return;
     } finally {
       setSubmitting(false);
     }
 
     if (signInError) {
-      setError('Sai email hoặc mã PIN 6 số.');
-      setPin('');
+      setError('Sai email hoặc mật khẩu đăng nhập.');
+      setPassword('');
       return;
     }
 
     // Ghi nhớ email trên thiết bị này cho những lần sau
     localStorage.setItem(SAVED_EMAIL_KEY, targetEmail);
     setSavedEmail(targetEmail);
-    setPin('');
+    setPassword('');
   };
 
   const handleSwitchEmail = () => {
     localStorage.removeItem(SAVED_EMAIL_KEY);
     setSavedEmail('');
     setEmail('');
-    setPin('');
+    setPassword('');
     setError('');
+  };
+
+  const verifyVaultPin = async (pin) => {
+    const { data, error: rpcError } = await supabase.rpc('verify_vault_pin', {
+      input_pin: pin,
+    });
+
+    if (rpcError) {
+      console.error('Supabase PIN verification failed:', rpcError);
+      if (['PGRST202', '42883', '55000'].includes(rpcError.code)) {
+        throw new Error(
+          'Chưa cấu hình PIN trên Supabase. Hãy chạy hướng dẫn trong supabase/secure_vault_pin.sql.'
+        );
+      }
+      if (rpcError.code === '42501') {
+        throw new Error('Tài khoản này không được phép xác minh PIN.');
+      }
+      if (rpcError.code === 'P0001') {
+        throw new Error('Nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút.');
+      }
+      throw new Error('Không thể xác minh PIN với Supabase. Vui lòng thử lại.');
+    }
+
+    if (typeof data !== 'boolean') {
+      throw new Error('Supabase trả về kết quả xác minh PIN không hợp lệ.');
+    }
+    return data;
   };
 
   if (!authReady || (session && allowed === null && !accessError)) {
@@ -174,7 +204,7 @@ export default function AuthGate({ children }) {
     );
   }
 
-  // Chưa đăng nhập: Lần đầu hỏi Email + PIN, các lần sau chỉ hỏi PIN 6 số
+  // Đăng nhập bằng tài khoản web trước khi yêu cầu PIN mở khoá riêng.
   if (!session) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white p-4">
@@ -204,14 +234,13 @@ export default function AuthGate({ children }) {
 
           <input
             type="password"
-            inputMode="numeric"
-            maxLength={6}
             required
+            autoComplete="current-password"
             autoFocus={Boolean(savedEmail)}
-            value={pin}
-            onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="Nhập mã PIN 6 số"
-            className="w-full px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-700 text-center text-lg tracking-[0.5em] font-mono focus:outline-none focus:border-indigo-500"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Mật khẩu đăng nhập email"
+            className="w-full px-3 py-2.5 rounded-lg bg-slate-800 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500"
           />
 
           {error && <p className="text-xs text-red-400 text-center">{error}</p>}
@@ -221,7 +250,7 @@ export default function AuthGate({ children }) {
             disabled={submitting}
             className="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 font-medium text-sm"
           >
-            {submitting ? 'Đang kiểm tra...' : 'Vào Kho Code'}
+            {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
 
           {savedEmail && (
@@ -253,6 +282,27 @@ export default function AuthGate({ children }) {
             className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm"
           >
             Đăng xuất
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!unlocked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white p-4">
+        <div className="w-full max-w-sm bg-slate-900 p-6 rounded-xl border border-slate-800 space-y-5">
+          <div className="text-center space-y-2">
+            <h1 className="text-xl font-bold">Mở khóa Kho Code</h1>
+            <p className="text-sm text-slate-300">Vui lòng nhập mã PIN 6 số để mở khóa.</p>
+          </div>
+          <PinCodeInput onVerify={verifyVaultPin} onSuccess={() => setUnlocked(true)} />
+          <button
+            type="button"
+            onClick={() => supabase.auth.signOut()}
+            className="w-full text-xs text-slate-400 hover:text-slate-200"
+          >
+            Đăng xuất / đổi tài khoản
           </button>
         </div>
       </div>
