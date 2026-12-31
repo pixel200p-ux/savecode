@@ -70,8 +70,6 @@ export default function Sidebar({
   onManageCategory,
   onDeleteCategory,
   onOpenBackup,
-  theme,
-  onToggleTheme,
 }) {
   const mainNav = [
     { key: 'in-progress', label: 'Đang làm', icon: Pencil, count: sectionCounts.inProgress },
@@ -190,14 +188,6 @@ export default function Sidebar({
           label="Sao lưu & Khôi phục"
           onClick={onOpenBackup}
         />
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-sm text-slate-400 hover:text-slate-200 hover:bg-ink-700 light-theme:hover:bg-slate-100 transition"
-        >
-          <span>{theme === 'dark' ? '🌙' : '☀️'}</span>
-          <span>{theme === 'dark' ? 'Giao diện tối' : 'Giao diện sáng'}</span>
-        </button>
       </div>
     </aside>
   );

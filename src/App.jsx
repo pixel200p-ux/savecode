@@ -21,6 +21,7 @@ import {
 import { useToast } from './hooks/useToast';
 import { buildCombinedHtml, detectSnippetType } from './utils/preview';
 import Sidebar from './components/Sidebar';
+import ThemeToggle from './components/ThemeToggle';
 import SnippetCard from './components/SnippetCard';
 import SnippetEditor from './components/SnippetEditor';
 import HeroShowcase from './components/HeroShowcase';
@@ -323,6 +324,7 @@ export default function App() {
         <SnippetEditor
           snippet={activeSnippet}
           theme={theme}
+          onToggleTheme={toggleTheme}
           onChange={(patch) => updateSnippet(activeSnippet.id, patch)}
           onBack={handleEditorBack}
           toast={toast}
@@ -356,8 +358,6 @@ export default function App() {
         }
         onDeleteCategory={(cat) => setConfirmDeleteCategory(cat)}
         onOpenBackup={() => setBackupOpen(true)}
-        theme={theme}
-        onToggleTheme={toggleTheme}
       />
 
       <main className="flex-1 flex flex-col min-w-0">
@@ -489,6 +489,7 @@ export default function App() {
             >
               <Plus className="w-3.5 h-3.5" /> Tạo mới
             </button>
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
           </div>
         </header>
 
@@ -554,6 +555,8 @@ export default function App() {
           onIndexChange={(idx) => setShowcaseState({ open: true, index: idx })}
           onClose={() => setShowcaseState((prev) => ({ ...prev, open: false }))}
           onEdit={handleEditFromShowcase}
+          theme={theme}
+          onToggleTheme={toggleTheme}
         />
       )}
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
+import ThemeToggle from './ThemeToggle';
 import { buildShowcaseDoc } from '../utils/preview';
 import { openInNewTab } from '../utils/exportImport';
 
@@ -8,6 +9,8 @@ export default function HeroShowcase({
   onIndexChange,
   onClose,
   onEdit,
+  theme,
+  onToggleTheme,
 }) {
   const iframeRef = useRef(null);
   const rightRef = useRef(null);
@@ -70,6 +73,9 @@ export default function HeroShowcase({
 
   return (
     <div id="cv-hero-overlay" className="cv-hero-overlay">
+      <div className="absolute top-4 right-4 z-[10001]">
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+      </div>
       <div className="cv-hero-left">
         <iframe
           key={`${snippet.id}-${snippet.updatedAt}`}

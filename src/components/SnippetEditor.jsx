@@ -16,6 +16,7 @@ import {
   Tablet,
 } from 'lucide-react';
 import MetadataPanel from './MetadataPanel';
+import ThemeToggle from './ThemeToggle';
 import { useDebounce } from '../hooks/useDebounce';
 import { buildCombinedHtml, buildEditorSrcDoc } from '../utils/preview';
 import { openInNewTab } from '../utils/exportImport';
@@ -33,7 +34,14 @@ const VIEWPORTS = [
   { key: 'mobile', label: 'Điện thoại', icon: Smartphone, width: 375 },
 ];
 
-export default function SnippetEditor({ snippet, theme, onChange, onBack, toast }) {
+export default function SnippetEditor({
+  snippet,
+  theme,
+  onToggleTheme,
+  onChange,
+  onBack,
+  toast,
+}) {
   const [activeTab, setActiveTab] = useState('html');
   const [viewport, setViewport] = useState('desktop');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -197,6 +205,7 @@ export default function SnippetEditor({ snippet, theme, onChange, onBack, toast 
           <ExternalLink className="w-3.5 h-3.5" />
           <span className="hidden md:inline">Mở tab mới</span>
         </button>
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
       </div>
 
       <Split
