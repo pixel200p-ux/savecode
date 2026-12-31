@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import PinCodeInput from './PinCodeInput';
 
@@ -11,6 +11,7 @@ export default function AuthGate({ children }) {
   const [authError, setAuthError] = useState(false);
   const [accessError, setAccessError] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
+  const authUserId = useRef(null);
 
   const [savedEmail, setSavedEmail] = useState(
     () => localStorage.getItem(SAVED_EMAIL_KEY) || ''
@@ -29,12 +30,19 @@ export default function AuthGate({ children }) {
 
     let active = true;
     let authEventReceived = false;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       authEventReceived = true;
-      setSession(session);
+      const nextUserId = nextSession?.user?.id ?? null;
+      if (
+        event === 'SIGNED_OUT' ||
+        (authUserId.current && nextUserId && authUserId.current !== nextUserId)
+      ) {
+        setUnlocked(false);
+      }
+      authUserId.current = nextUserId;
+      setSession(nextSession);
       setAllowed(null);
       setAccessError(false);
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setUnlocked(false);
       setAuthReady(true);
       setAuthError(false);
     });
@@ -43,6 +51,7 @@ export default function AuthGate({ children }) {
       .then(({ data, error: sessionError }) => {
         if (!active || authEventReceived) return;
         if (sessionError) throw sessionError;
+        authUserId.current = data.session?.user?.id ?? null;
         setSession(data.session);
         setAllowed(null);
         setAccessError(false);
